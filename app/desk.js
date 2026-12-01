@@ -41,7 +41,7 @@ const REFRESH_MS = 18_000;
 const WALLET_ASK = "arkade-options-wallet";
 // The 10-minute date and the line at today's price are on the normal quote. The line is set once,
 // so a price refresh does not move it. Only that date is lifted above the read fee.
-const SIZES = [200_000n, 1_000_000n, 100_000_000n];
+const SIZES = [1_000n, 100_000_000n];
 let testLine = 0;
 const VERBS = {
   now: ["I’ll lock", "give up gains above", "take the loss below"],
