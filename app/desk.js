@@ -39,11 +39,9 @@ import { pkScriptOf, readIntent, readKept, watchIntents } from "./src/watch.ts";
 const STORE = "arkade-options-desk-v1";
 const REFRESH_MS = 18_000;
 const WALLET_ASK = "arkade-options-wallet";
-// `?test` adds 0.0098 BTC, which a 1,000,000-sat test wallet can lock. The 10-minute
-// date and the line at today's price are on the normal quote. The line is set once,
+// The 10-minute date and the line at today's price are on the normal quote. The line is set once,
 // so a price refresh does not move it. Only that date is lifted above the read fee.
-const TEST = new URLSearchParams(location.search).has("test");
-const SIZES = [200_000n, 500_000n, ...(TEST ? [980_000n] : []), 1_000_000n, 2_000_000n];
+const SIZES = [200_000n, 1_000_000n, 100_000_000n];
 let testLine = 0;
 const VERBS = {
   now: ["I’ll lock", "give up gains above", "take the loss below"],
@@ -60,7 +58,7 @@ const state = {
   loaded: false,
   address: "",
   kind: 0,
-  size: 1_000_000n,
+  size: 100_000_000n,
   date: 0,
   tenorSec: 0,
   lines: { 0: 0, 1: 0 },
@@ -658,7 +656,7 @@ function renderPop(focus = false) {
   let rows;
   if (state.open === "size") {
     title = "How much BTC to lock?";
-    hint = "The 1,000-sat price-check fee comes out of this on the date. We start at 0.002 BTC so the fee stays small.";
+    hint = "The 1,000-sat price-check fee comes out of this on the date.";
     rows = SIZES.map((q) => ({
       pick: `size:${q}`,
       on: q === t.size,
