@@ -26,7 +26,7 @@ import { findIntentTx, intentHashOf } from "./src/attestations.ts";
 import { LIVE_BEACON_STATUS } from "./src/beacon-status.ts";
 import { DIA_REGISTRY } from "../protocol/dia.ts";
 import { btcUsdCents, deribitPremium, fetchSurface } from "../protocol/deribit.ts";
-import { BEACON_READ_FEE, QUOTE_TTL_S } from "../protocol/constants.ts";
+import { BEACON_READ_FEE, Q_MIN, QUOTE_TTL_S } from "../protocol/constants.ts";
 import { quotedPremium } from "../protocol/pricing.ts";
 import { bestQuote } from "./quote.js";
 import { PINNED_DESKS, RELAYS } from "./rfq-config.js";
@@ -41,7 +41,7 @@ const REFRESH_MS = 18_000;
 const WALLET_ASK = "arkade-options-wallet";
 // The 10-minute date and the line at today's price are on the normal quote. The line is set once,
 // so a price refresh does not move it. Only that date is lifted above the read fee.
-const SIZES = [200_000n, 1_000_000n, 100_000_000n];
+const SIZES = [10_000n, 100_000_000n];
 let testLine = 0;
 const VERBS = {
   now: ["I’ll lock", "give up gains above", "take the loss below"],
@@ -404,7 +404,9 @@ function quoteFault(note) {
   if (note.includes("refused: premium")) {
     return ["The payment is at least as large as the BTC you lock, so the desk will not take it.", detail];
   }
-  if (note.includes("refused: collateral")) return ["Try a smaller amount.", detail];
+  if (note.includes("refused: collateral")) {
+    return [asked.size < Q_MIN ? "Try a larger amount." : "Try a smaller amount.", detail];
+  }
   if (note.includes("exposure")) {
     return [`The desk has taken all it can at ${usd0(asked.line)} for ${whenDay(asked.expiry)}. Try another line or date.`, detail];
   }
