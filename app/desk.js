@@ -270,14 +270,14 @@ function pct(line) {
 }
 
 /** Premium / locked BTC × 365 / days, the same basis as a Rysk APR chip. Blank under a day, or when the premium is missing. */
-function apyLabel(premiumSats, collateralSats, expiry) {
-  if (premiumSats == null || collateralSats == null || collateralSats <= 0n) return "";
+function aprLabel(premiumSats, collateralSats, expiry) {
+  if (premiumSats == null || collateralSats == null || Number(collateralSats) <= 0) return "";
   const days = (Number(expiry) - Date.now() / 1000) / 86_400;
   if (!(days >= 1)) return "";
   const rate = (Number(premiumSats) / Number(collateralSats)) * (365 / days) * 100;
   if (!Number.isFinite(rate)) return "";
   const digits = Math.abs(rate) >= 100 ? 0 : 1;
-  return `${rate.toFixed(digits)}% APY`;
+  return `${rate.toFixed(digits)}% APR`;
 }
 
 function whenDay(unix) {
@@ -642,8 +642,8 @@ function renderSell() {
   const pay = estimate(t.kind, t.line, Number(t.expiry), t.size);
   const note = $("estimate");
   if (takes(pay)) {
-    const apy = apyLabel(pay, t.size, t.expiry);
-    note.replaceChildren("You get paid about ", el("b", "", apy ? `${int(pay)} sats · ${apy}` : `${int(pay)} sats`), ` now · 1,000-sat fee on ${day}`);
+    const apr = aprLabel(pay, t.size, t.expiry);
+    note.replaceChildren("You get paid about ", el("b", "", apr ? `${int(pay)} sats · ${apr}` : `${int(pay)} sats`), ` now · 1,000-sat fee on ${day}`);
   } else if (pay == null) note.textContent = "We can’t price this one right now. Pick another date or line.";
   else note.textContent = `This pays about ${int(pay)} sats, which doesn’t cover the 1,000-sat fee on ${day}. Pick a closer line, a later date or more BTC.`;
   see.disabled = !takes(pay);
