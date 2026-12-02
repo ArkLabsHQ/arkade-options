@@ -158,3 +158,19 @@ The desk and the page bind `OptionVault` to the beacon id they are given (`BEACO
 - An asset-bearing coin survives a batch refresh, and which spend does it. `read` at input 0 is the intended renewal shape. Server key rotation (`deprecatedSigners` in `/v1/info`) needs a `migrate` to a script with the new server key before each cutoff.
 - A two-covenant settle with no user-signed input is accepted by `RestEmulatorProvider.submitTx`. The earlier Mutinynet settle also carried a fee coin, because that script charged `readFee`.
 - Operator rate limits on `read`, and the measured exit chain length after N reads.
+
+## 8. Appendix: concurrent reads
+
+One settle spends one vault and the beacon. A second settle races that beacon outpoint and is rebuilt after the first lands. For a scheduled expiry the simpler shape is one Arkade transaction: the beacon once, and N consumer contracts beside it.
+
+### Batch
+
+`DiaBtcUsdOracle.verify` already allows `tx.numInputs >= 2` and does not pin its own input. `AttestationBeacon.read(selfIndex)` already accepts any input index. As §2 says, a read pins nothing else about its transaction. The consumers do. `OptionVault.settle` and `StandingVault.settle` require the vault at input 0, one identity unit on `tx.inputs[1]`, and the payouts on `tx.outputs[1]` and, when both legs clear dust, `tx.outputs[2]`. A batch gives each vault its own input index and a monotonic output cursor. A bare output index is unsafe on its own: two vaults with the same payout scripts and amounts can both name one output, both covenants pass, and the second collateral is unconstrained. The cursor gives each vault a start and a next offset, and the next sits at least that vault's payout count ahead, so the ranges stay disjoint. Output 0 stays the beacon.
+
+Neither `settle` takes a user signature. A keeper can put the spends in one transaction. If one input was already spent, the transaction fails and the keeper drops that input and resubmits. A practical batch is about N = 8..32, bounded by script and PSBT size. Each covenant input carries an emulator entry and a checkpoint. Only the oracle input uses one `OP_CHECKSIGFROMSTACK`. The vault settles use none.
+
+### Not this
+
+Persistent shards. A stateless live coin such as `DiaBtcUsdOracle` can be issued as K units and split across K identical outputs, so independent callers spend different outpoints. Every spend needs `sumInputs == 1 && sumOutputs == 1`. Without that guard a transaction spends two shards, leaves one unit on output 0, and takes the second unit to a wallet. Shards do not fit this beacon. The fixing is one print on one stateful coin. K shards would each need their own attest, and two valid prints in the same window could land on different shards.
+
+A master `ctrlId` plus burn-on-read clones. One master coin mints clone units, and a consumer burns a clone instead of continuing it. That is the heavier path. It is the one to use when a consumer also needs `tx.outputs[0]` for its own continuation, as `LendingPool` and an AMM do. These vaults leave output 0 to the beacon, so a batch does not need clones.
